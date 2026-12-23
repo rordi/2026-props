@@ -147,6 +147,21 @@ h1 {
   overflow: visible;
 }
 
+/* Invisible click targets over the snowman and tree on the canvas. */
+.target {
+  position: fixed;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.target:focus-visible {
+  outline: 3px solid var(--gold);
+}
+
 .bubble {
   position: absolute;
   left: -.5rem;

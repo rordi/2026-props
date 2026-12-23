@@ -5,6 +5,8 @@
   const ctx = canvas.getContext("2d");
   const backdrop = document.createElement("canvas");
   const goatButton = document.querySelector(".goat");
+  const treeButton = document.querySelector(".fir");
+  const snowmanButton = document.querySelector(".snowman");
   const bubble = document.querySelector(".bubble");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -233,11 +235,46 @@
     });
   });
 
-  function drawChristmasTree(offsetX) {
+  const FLASH_SECONDS = 4;
+  let flashUntil = 0;
+
+  // Size and position of the tree, shared by the drawing and its click target.
+  function treeBox() {
     const narrow = width < 640;
-    const h = height * (narrow ? 0.21 : 0.35);
-    const baseX = width * (narrow ? 0.28 : 0.315) + offsetX;
-    const baseY = height * (narrow ? 0.825 : 0.905);
+    return {
+      h: height * (narrow ? 0.21 : 0.35),
+      x: width * (narrow ? 0.28 : 0.315),
+      y: height * (narrow ? 0.825 : 0.905),
+    };
+  }
+
+  function placeTarget(button, { h, x, y }, halfWidth, tall) {
+    // No flashing or jumping for visitors who have asked for reduced motion.
+    button.hidden = reducedMotion.matches;
+    Object.assign(button.style, {
+      left: `${x - h * halfWidth}px`,
+      top: `${y - h * tall}px`,
+      width: `${h * halfWidth * 2}px`,
+      height: `${h * tall}px`,
+    });
+  }
+
+  function placeTargets() {
+    placeTarget(treeButton, treeBox(), 0.28, 1.02);
+    placeTarget(snowmanButton, snowmanBox(), 0.3, 1.1);
+  }
+
+  function flashLights() {
+    flashUntil = time + FLASH_SECONDS;
+    for (const light of lights) light.next = 0;
+  }
+
+  function drawChristmasTree(offsetX) {
+    const box = treeBox();
+    const h = box.h;
+    const baseX = box.x + offsetX;
+    const baseY = box.y;
+    treeButton.style.transform = `translateX(${offsetX.toFixed(1)}px)`;
     const sway = Math.sin(time * 0.8) * 0.006;
     const at = (x, y) => [baseX + (x + sway * y * y) * h, baseY + y * h];
 
@@ -270,9 +307,19 @@
     });
 
     // Each bulb blinks slowly on its own beat; all stay lit without motion.
+    // After a click they switch at random for a few seconds.
+    const flashing = time < flashUntil;
     for (const light of lights) {
       const pulse = 0.5 + Math.sin(time * 3.2 + light.phase) * 0.5;
-      const on = reducedMotion.matches ? 1 : 0.15 + 0.85 * pulse * pulse;
+      let on = reducedMotion.matches ? 1 : 0.15 + 0.85 * pulse * pulse;
+      if (flashing && !reducedMotion.matches) {
+        if (time >= light.next) {
+          light.lit = Math.random() < 0.5;
+          // At least 0.17 s per state, so no bulb flashes over 3 times a second.
+          light.next = time + 0.17 + Math.random() * 0.2;
+        }
+        on = light.lit ? 1 : 0.05;
+      }
       const [x, y] = at(light.x, light.y);
       const radius = h * 0.045;
       const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
@@ -299,11 +346,42 @@
 
   /* ---------- Snowman ---------- */
 
-  function drawSnowman(offsetX) {
+  const RISE_SECONDS = 0.4;
+  const FALL_SECONDS = 0.25;
+  let snowmanStart = -10;
+
+  function snowmanBox() {
     const narrow = width < 640;
-    const h = height * (narrow ? 0.125 : 0.185);
-    const baseX = width * (narrow ? 0.115 : 0.195) + offsetX;
-    const baseY = height * (narrow ? 0.835 : 0.915);
+    return {
+      h: height * (narrow ? 0.125 : 0.185),
+      x: width * (narrow ? 0.115 : 0.195),
+      y: height * (narrow ? 0.835 : 0.915),
+    };
+  }
+
+  function stretchSnowman() {
+    if (time - snowmanStart > RISE_SECONDS + FALL_SECONDS) snowmanStart = time;
+  }
+
+  // 1 is fully stretched, 0 is at rest and negative values are squashed.
+  function snowmanStretch() {
+    if (reducedMotion.matches) return 0;
+    const t = time - snowmanStart;
+    if (t < RISE_SECONDS) return Math.sin((t / RISE_SECONDS) * (Math.PI / 2));
+    const falling = t - RISE_SECONDS;
+    if (falling < FALL_SECONDS) return 1 - (falling / FALL_SECONDS) ** 2;
+    const landed = falling - FALL_SECONDS;
+    return landed < 1.4 ? -0.6 * Math.exp(-5 * landed) * Math.sin(landed * 14) : 0;
+  }
+
+  function drawSnowman(offsetX) {
+    const box = snowmanBox();
+    const h = box.h;
+    const baseX = box.x + offsetX;
+    const baseY = box.y;
+    snowmanButton.style.transform = `translateX(${offsetX.toFixed(1)}px)`;
+    const stretch = snowmanStretch();
+    const gap = Math.max(0, stretch) * h * 0.13;
     const still = reducedMotion.matches;
     const wave = still ? 0 : Math.sin(time * 2.1) * 0.18;
     const flutter = still ? 0 : Math.sin(time * 2.8) * 0.015;
@@ -313,6 +391,12 @@
     ctx.beginPath();
     ctx.ellipse(baseX, baseY, h * 0.27, h * 0.036, 0, 0, TAU);
     ctx.fill();
+
+    // Stretch from the ground up, getting thinner when tall and wider when squashed.
+    ctx.save();
+    ctx.translate(baseX, baseY);
+    ctx.scale(1 - stretch * 0.14, 1 + stretch * 0.32);
+    ctx.translate(-baseX, -baseY);
 
     // Helper to draw a snow sphere lit warmly from the left and shaded cool on the right.
     const snowball = (cx, cy, r) => {
@@ -330,8 +414,8 @@
     const r2 = h * 0.18;
     const r3 = h * 0.13;
     const y1 = baseY - r1 * 0.9;
-    const y2 = y1 - r1 * 0.82 - r2 * 0.72;
-    const y3 = y2 - r2 * 0.84 - r3 * 0.68;
+    const y2 = y1 - r1 * 0.82 - r2 * 0.72 - gap;
+    const y3 = y2 - r2 * 0.84 - r3 * 0.68 - gap;
 
     // Twig arms (behind torso edge).
     ctx.strokeStyle = "#5b3d2e";
@@ -449,6 +533,7 @@
     ctx.beginPath();
     ctx.roundRect(-r3 * 0.74, -h * 0.18, r3 * 1.48, h * 0.028, h * 0.014);
     ctx.fill();
+    ctx.restore();
     ctx.restore();
   }
 
@@ -924,7 +1009,77 @@
     goat.eye.setAttribute("transform", blink ? "translate(0 54) scale(1 0.1)" : "");
   }
 
+  let audio = null;
+  let bleatEnd = 0;
+
+  // A goat's "Mäh", synthesised so that no sound file is needed.
+  function bleat() {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    // Browsers only allow sound after a click, so the context is created here.
+    audio = audio || new Context();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+
+    const start = audio.currentTime + 0.02;
+    if (start < bleatEnd) return;
+    const length = 0.95;
+    bleatEnd = start + length;
+
+    // Vocal cords: a buzzy tone that rises a little, then falls.
+    const voice = audio.createOscillator();
+    voice.type = "sawtooth";
+    voice.frequency.setValueAtTime(330, start);
+    voice.frequency.linearRampToValueAtTime(390, start + 0.2);
+    voice.frequency.linearRampToValueAtTime(290, start + length);
+
+    // The quaver that makes it a bleat: pitch and loudness wobble together.
+    const quaver = audio.createOscillator();
+    quaver.frequency.value = 11;
+    const pitchDepth = audio.createGain();
+    pitchDepth.gain.value = 24;
+    quaver.connect(pitchDepth).connect(voice.frequency);
+    const tremolo = audio.createGain();
+    tremolo.gain.value = 0.65;
+    const loudnessDepth = audio.createGain();
+    loudnessDepth.gain.value = 0.35;
+    quaver.connect(loudnessDepth).connect(tremolo.gain);
+
+    // Resonances of an open "ä", plus a little of the raw tone for the hum.
+    for (const [frequency, q, level] of [[750, 5, 1], [1650, 8, 0.7], [2700, 10, 0.4]]) {
+      const formant = audio.createBiquadFilter();
+      formant.type = "bandpass";
+      formant.frequency.value = frequency;
+      formant.Q.value = q;
+      const gain = audio.createGain();
+      gain.gain.value = level;
+      voice.connect(formant).connect(gain).connect(tremolo);
+    }
+    const hum = audio.createGain();
+    hum.gain.value = 0.12;
+    voice.connect(hum).connect(tremolo);
+
+    // Lips closed for the "M", then open.
+    const mouth = audio.createBiquadFilter();
+    mouth.type = "lowpass";
+    mouth.frequency.setValueAtTime(400, start);
+    mouth.frequency.setValueAtTime(400, start + 0.09);
+    mouth.frequency.exponentialRampToValueAtTime(5000, start + 0.18);
+
+    const volume = audio.createGain();
+    volume.gain.setValueAtTime(0, start);
+    volume.gain.linearRampToValueAtTime(0.6, start + 0.06);
+    volume.gain.setValueAtTime(0.6, start + length - 0.3);
+    volume.gain.linearRampToValueAtTime(0, start + length);
+    tremolo.connect(mouth).connect(volume).connect(audio.destination);
+
+    for (const oscillator of [voice, quaver]) {
+      oscillator.start(start);
+      oscillator.stop(start + length);
+    }
+  }
+
   function celebrate() {
+    bleat();
     walk = 1;
     bubble.textContent = "Mäh! Happy New Year!";
     bubble.classList.add("show");
@@ -1021,6 +1176,7 @@
   function start() {
     cancelAnimationFrame(frame);
     last = 0;
+    placeTargets();
     if (reducedMotion.matches) {
       walk = 1;
       sparks = [];
@@ -1040,10 +1196,13 @@
     walkDistance = width - goatButton.parentElement.getBoundingClientRect().left;
     paintBackdrop(scale);
     build();
+    placeTargets();
     if (reducedMotion.matches) render(0);
   }
 
   goatButton.addEventListener("click", celebrate);
+  treeButton.addEventListener("click", flashLights);
+  snowmanButton.addEventListener("click", stretchSnowman);
   window.addEventListener("resize", resize);
   window.addEventListener("pointermove", (event) => {
     pointer = (event.clientX / width) * 2 - 1;
