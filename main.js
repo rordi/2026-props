@@ -244,21 +244,351 @@
     g.lineTo(0, height);
     g.fill();
 
-    // The long, low museum pavilion with its floating glass roof.
-    const w = Math.min(width * 0.72, 620);
-    const wall = Math.max(22, height * 0.048);
-    const left = width * 0.53 - w / 2;
-    const top = height * 0.7 - wall;
-    g.fillStyle = "#6d3b46";
-    g.fillRect(left, top, w, wall + height * 0.03);
-    g.fillStyle = "#ffd896";
-    for (let i = 0; i < 13; i++) {
-      if (i % 6 !== 0) g.fillRect(left + (i * w) / 13 + 3, top + wall * 0.2, w / 13 - 6, wall * 0.7);
+    drawWenkenhof(g);
+  }
+
+  /* ---------- Alter Wenkenhof ---------- */
+
+  function drawWenkenhof(g) {
+    const narrow = width < 640;
+    const scale = Math.min(width / 1100, height / 900, 1.05);
+    const cx = width * (narrow ? 0.5 : 0.52);
+    const ground = height * 0.72;
+    const u = (n) => n * scale;
+
+    // Dusk-tinted palette from the entrance photo.
+    const wall = "#e8dfd4";
+    const wallDeep = "#d4c8bb";
+    const stone = "#d4a69a";
+    const stoneDeep = "#b8867a";
+    const shutter = "#8faf9a";
+    const shutterDeep = "#6f8f7a";
+    const tile = "#6a5246";
+    const tileLit = "#8a6a58";
+    const snow = "#eef2fb";
+    const light = "#ffd896";
+    const iron = "#2a2a32";
+
+    const hipRoof = (x, y, w, h, peak = 0.5) => {
+      g.fillStyle = tile;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + w * peak, y - h);
+      g.lineTo(x + w, y);
+      g.closePath();
+      g.fill();
+      // Snow cap with tile peeking through at the ridge.
+      g.fillStyle = snow;
+      g.beginPath();
+      g.moveTo(x + w * 0.04, y - h * 0.08);
+      g.lineTo(x + w * peak, y - h);
+      g.lineTo(x + w * 0.96, y - h * 0.08);
+      g.quadraticCurveTo(x + w * peak, y - h * 0.55, x + w * 0.04, y - h * 0.08);
+      g.fill();
+      g.strokeStyle = tileLit;
+      g.lineWidth = Math.max(1, u(1.2));
+      g.beginPath();
+      g.moveTo(x + w * peak, y - h);
+      g.lineTo(x + w * 0.18, y - h * 0.12);
+      g.moveTo(x + w * peak, y - h);
+      g.lineTo(x + w * 0.82, y - h * 0.12);
+      g.stroke();
+    };
+
+    const windowWithShutters = (x, y, w, h, lit = true) => {
+      const sw = w * 0.38;
+      g.fillStyle = shutter;
+      g.fillRect(x - sw - 1, y, sw, h);
+      g.fillRect(x + w + 1, y, sw, h);
+      g.fillStyle = shutterDeep;
+      for (let i = 1; i < 5; i++) {
+        const ly = y + (i * h) / 5;
+        g.fillRect(x - sw, ly, sw - 1, 1);
+        g.fillRect(x + w + 2, ly, sw - 1, 1);
+      }
+      g.fillStyle = lit ? light : "#3a4568";
+      g.fillRect(x, y, w, h);
+      g.strokeStyle = "#f5f0ea";
+      g.lineWidth = Math.max(1, u(1.4));
+      g.strokeRect(x, y, w, h);
+      g.beginPath();
+      g.moveTo(x + w / 2, y);
+      g.lineTo(x + w / 2, y + h);
+      g.moveTo(x, y + h / 2);
+      g.lineTo(x + w, y + h / 2);
+      g.stroke();
+    };
+
+    const pillar = (x, y, w, h) => {
+      g.fillStyle = stone;
+      g.fillRect(x, y - h, w, h);
+      g.fillStyle = stoneDeep;
+      g.fillRect(x + w * 0.08, y - h, w * 0.12, h);
+      g.fillStyle = snow;
+      g.fillRect(x - u(2), y - h - u(4), w + u(4), u(6));
+      // Metal urn finial.
+      g.fillStyle = iron;
+      g.beginPath();
+      g.ellipse(x + w / 2, y - h - u(10), w * 0.28, u(7), 0, 0, TAU);
+      g.fill();
+      g.fillRect(x + w / 2 - u(1.5), y - h - u(22), u(3), u(12));
+      g.beginPath();
+      g.ellipse(x + w / 2, y - h - u(24), w * 0.18, u(4), 0, 0, TAU);
+      g.fill();
+    };
+
+    // Soft snow bank behind the courtyard.
+    g.fillStyle = "#c5cbe0";
+    g.beginPath();
+    g.moveTo(cx - u(340), ground + u(8));
+    g.quadraticCurveTo(cx, ground - u(18), cx + u(360), ground + u(10));
+    g.lineTo(cx + u(360), ground + u(40));
+    g.lineTo(cx - u(340), ground + u(40));
+    g.fill();
+
+    // Rear courtyard wing, seen through the gate.
+    {
+      const rx = cx - u(40);
+      const ry = ground - u(78);
+      const rw = u(narrow ? 110 : 150);
+      const rh = u(48);
+      g.fillStyle = wallDeep;
+      g.fillRect(rx, ry, rw, rh);
+      hipRoof(rx - u(6), ry, rw + u(12), u(28));
+      for (let i = 0; i < 3; i++) {
+        windowWithShutters(rx + u(18) + i * u(42), ry + u(14), u(14), u(18), i !== 1);
+      }
+      // Tiny dormers on the rear roof.
+      for (let i = 0; i < 2; i++) {
+        const dx = rx + u(40) + i * u(50);
+        g.fillStyle = wall;
+        g.beginPath();
+        g.moveTo(dx, ry - u(8));
+        g.lineTo(dx + u(10), ry - u(22));
+        g.lineTo(dx + u(20), ry - u(8));
+        g.fill();
+        g.fillStyle = snow;
+        g.beginPath();
+        g.moveTo(dx - u(2), ry - u(8));
+        g.lineTo(dx + u(10), ry - u(24));
+        g.lineTo(dx + u(22), ry - u(8));
+        g.fill();
+      }
     }
-    g.fillStyle = "rgba(214, 226, 255, 0.45)";
-    g.fillRect(left - w * 0.04, top - wall * 0.42, w * 1.08, wall * 0.22);
-    g.fillStyle = "#e8ecf7";
-    g.fillRect(left - w * 0.06, top - wall * 0.2, w * 1.12, Math.max(3, wall * 0.14));
+
+    // Connecting wing between the pavilion and the gate.
+    if (!narrow) {
+      const wx = cx - u(95);
+      const wy = ground - u(70);
+      const ww = u(90);
+      const wh = u(52);
+      g.fillStyle = wall;
+      g.fillRect(wx, wy, ww, wh);
+      hipRoof(wx - u(4), wy, ww + u(8), u(22), 0.45);
+      windowWithShutters(wx + u(16), wy + u(12), u(12), u(16));
+      windowWithShutters(wx + u(52), wy + u(12), u(12), u(16));
+      // Climbing trellis.
+      g.strokeStyle = "rgba(90, 110, 80, 0.55)";
+      g.lineWidth = Math.max(1, u(1.2));
+      for (let i = 0; i < 4; i++) {
+        g.beginPath();
+        g.moveTo(wx + u(8) + i * u(20), wy + wh);
+        g.lineTo(wx + u(8) + i * u(20), wy + u(8));
+        g.stroke();
+      }
+      for (let i = 0; i < 3; i++) {
+        g.beginPath();
+        g.moveTo(wx + u(6), wy + u(16) + i * u(12));
+        g.lineTo(wx + ww - u(6), wy + u(16) + i * u(12));
+        g.stroke();
+      }
+      g.fillStyle = "#5a7058";
+      for (let i = 0; i < 8; i++) {
+        g.beginPath();
+        g.ellipse(wx + u(14) + (i % 4) * u(18), wy + u(20) + Math.floor(i / 4) * u(16), u(5), u(7), 0, 0, TAU);
+        g.fill();
+      }
+    }
+
+    // Main pavilion (left): arcade, balcony, dormer, weathervane.
+    {
+      const px = cx - u(narrow ? 210 : 250);
+      const py = ground - u(118);
+      const pw = u(narrow ? 145 : 168);
+      const ph = u(118);
+
+      g.fillStyle = wall;
+      g.fillRect(px, py, pw, ph);
+      // Side return, slightly darker for depth.
+      g.fillStyle = wallDeep;
+      g.fillRect(px + pw, py + u(8), u(18), ph - u(8));
+      hipRoof(px - u(8), py, pw + u(34), u(52), 0.48);
+
+      // Sandstone arcade with three arches.
+      const arcadeY = py + u(62);
+      const arcadeH = ph - u(62);
+      g.fillStyle = stone;
+      g.fillRect(px + u(8), arcadeY, pw - u(16), arcadeH);
+      const archW = (pw - u(28)) / 3;
+      for (let i = 0; i < 3; i++) {
+        const ax = px + u(14) + i * archW;
+        g.fillStyle = light;
+        g.beginPath();
+        g.moveTo(ax + u(4), arcadeY + arcadeH);
+        g.lineTo(ax + u(4), arcadeY + u(18));
+        g.arc(ax + archW / 2, arcadeY + u(18), archW / 2 - u(4), Math.PI, 0);
+        g.lineTo(ax + archW - u(4), arcadeY + arcadeH);
+        g.fill();
+        g.fillStyle = stoneDeep;
+        g.fillRect(ax + archW - u(5), arcadeY + u(4), u(6), arcadeH - u(4));
+      }
+      g.fillStyle = stoneDeep;
+      g.fillRect(px + u(8), arcadeY, u(6), arcadeH);
+
+      // Upper windows and balcony.
+      windowWithShutters(px + u(22), py + u(18), u(18), u(28));
+      windowWithShutters(px + u(72), py + u(18), u(18), u(28));
+      windowWithShutters(px + u(122), py + u(18), u(18), u(28));
+      const bx = px + u(62);
+      const by = py + u(50);
+      g.fillStyle = wallDeep;
+      g.fillRect(bx, by, u(40), u(8));
+      g.strokeStyle = iron;
+      g.lineWidth = Math.max(1, u(1.5));
+      g.strokeRect(bx, by - u(10), u(40), u(12));
+      for (let i = 0; i < 5; i++) {
+        g.beginPath();
+        g.moveTo(bx + u(4) + i * u(8), by + u(2));
+        g.lineTo(bx + u(4) + i * u(8), by - u(10));
+        g.stroke();
+      }
+
+      // Eyebrow dormer and weathervane.
+      const dx = px + pw * 0.48;
+      g.fillStyle = wall;
+      g.beginPath();
+      g.arc(dx, py - u(4), u(14), Math.PI, 0);
+      g.fill();
+      g.fillStyle = snow;
+      g.beginPath();
+      g.arc(dx, py - u(4), u(16), Math.PI, 0);
+      g.fill();
+      g.fillStyle = light;
+      g.beginPath();
+      g.arc(dx, py - u(2), u(7), Math.PI, 0);
+      g.lineTo(dx + u(7), py + u(4));
+      g.lineTo(dx - u(7), py + u(4));
+      g.fill();
+      g.strokeStyle = iron;
+      g.lineWidth = Math.max(1, u(1.3));
+      g.beginPath();
+      g.moveTo(dx, py - u(20));
+      g.lineTo(dx, py - u(42));
+      g.moveTo(dx - u(10), py - u(34));
+      g.lineTo(dx + u(10), py - u(34));
+      g.moveTo(dx, py - u(42));
+      g.lineTo(dx + u(8), py - u(38));
+      g.stroke();
+    }
+
+    // Right-hand house.
+    {
+      const rx = cx + u(narrow ? 55 : 70);
+      const ry = ground - u(100);
+      const rw = u(narrow ? 130 : 200);
+      const rh = u(100);
+      g.fillStyle = wall;
+      g.fillRect(rx, ry, rw, rh);
+      hipRoof(rx - u(6), ry, rw + u(18), u(42), 0.55);
+      // Chimney.
+      g.fillStyle = stoneDeep;
+      g.fillRect(rx + rw * 0.72, ry - u(48), u(14), u(28));
+      g.fillStyle = snow;
+      g.fillRect(rx + rw * 0.72 - u(2), ry - u(50), u(18), u(5));
+      const winCount = narrow ? 2 : 4;
+      for (let i = 0; i < winCount; i++) {
+        windowWithShutters(rx + u(18) + i * u(46), ry + u(18), u(14), u(24), i % 2 === 0);
+        windowWithShutters(rx + u(18) + i * u(46), ry + u(56), u(14), u(24), i !== 1);
+      }
+    }
+
+    // Cobblestone drive leading toward the viewer.
+    {
+      const drive = g.createLinearGradient(cx, ground - u(20), cx, ground + u(70));
+      drive.addColorStop(0, "#9a9aab");
+      drive.addColorStop(1, "#b8bccf");
+      g.fillStyle = drive;
+      g.beginPath();
+      g.moveTo(cx - u(48), ground - u(4));
+      g.lineTo(cx + u(48), ground - u(4));
+      g.lineTo(cx + u(110), ground + u(72));
+      g.lineTo(cx - u(110), ground + u(72));
+      g.closePath();
+      g.fill();
+      g.fillStyle = "rgba(70, 72, 90, 0.22)";
+      for (let row = 0; row < 7; row++) {
+        const y = ground + u(4) + row * u(9);
+        const spread = u(42) + row * u(8);
+        for (let i = -4; i <= 4; i++) {
+          g.beginPath();
+          g.ellipse(cx + i * (spread / 4) + (row % 2) * u(4), y, u(3.5), u(2.2), 0, 0, TAU);
+          g.fill();
+        }
+      }
+    }
+
+    // Gate pillars and pale iron gate.
+    {
+      const gateY = ground - u(2);
+      const gap = u(52);
+      pillar(cx - gap / 2 - u(16), gateY, u(16), u(58));
+      pillar(cx + gap / 2, gateY, u(16), u(58));
+      g.strokeStyle = "#d8dce8";
+      g.lineWidth = Math.max(1.2, u(1.6));
+      for (let i = 0; i < 6; i++) {
+        const x = cx - gap / 2 + u(4) + i * ((gap - u(8)) / 5);
+        g.beginPath();
+        g.moveTo(x, gateY - u(4));
+        g.lineTo(x, gateY - u(48));
+        g.stroke();
+      }
+      g.beginPath();
+      g.moveTo(cx - gap / 2 + u(2), gateY - u(14));
+      g.lineTo(cx + gap / 2 - u(2), gateY - u(14));
+      g.moveTo(cx - gap / 2 + u(2), gateY - u(36));
+      g.lineTo(cx + gap / 2 - u(2), gateY - u(36));
+      g.stroke();
+    }
+
+    // Clipped hedge curving along the drive.
+    {
+      g.fillStyle = "#3f5a48";
+      g.beginPath();
+      g.moveTo(cx - u(200), ground + u(8));
+      g.quadraticCurveTo(cx - u(130), ground - u(18), cx - u(70), ground + u(2));
+      g.quadraticCurveTo(cx - u(100), ground + u(18), cx - u(200), ground + u(22));
+      g.fill();
+      g.beginPath();
+      g.moveTo(cx + u(70), ground + u(2));
+      g.quadraticCurveTo(cx + u(150), ground - u(16), cx + u(240), ground + u(10));
+      g.quadraticCurveTo(cx + u(160), ground + u(24), cx + u(70), ground + u(20));
+      g.fill();
+      g.fillStyle = snow;
+      g.beginPath();
+      g.moveTo(cx - u(196), ground + u(4));
+      g.quadraticCurveTo(cx - u(130), ground - u(22), cx - u(74), ground - u(2));
+      g.quadraticCurveTo(cx - u(130), ground - u(6), cx - u(196), ground + u(4));
+      g.fill();
+      g.beginPath();
+      g.moveTo(cx + u(74), ground - u(2));
+      g.quadraticCurveTo(cx + u(150), ground - u(20), cx + u(234), ground + u(6));
+      g.quadraticCurveTo(cx + u(150), ground - u(4), cx + u(74), ground - u(2));
+      g.fill();
+    }
+
+    // Dusk wash so the cream walls sit in the blue hour.
+    g.fillStyle = "rgba(90, 100, 150, 0.16)";
+    g.fillRect(cx - u(280), ground - u(170), u(560), u(200));
   }
 
   function snowY(layer, x) {
@@ -280,18 +610,19 @@
   function build() {
     const narrow = width < 640;
     const layer = (ground, waves, depth, haze, snow, trees) => ({ ground, waves, depth, haze, snow, trees });
+    // Trees frame the Wenkenhof; the centre of the park stays clear.
     layers = [
       layer(0.705, 7, 5, 0.3, ["#b9bcdc", "#a8b2d6"], (narrow
-        ? [[0.2, 0.17], [0.55, 0.14], [0.86, 0.18]]
-        : [[0.09, 0.19], [0.24, 0.16], [0.4, 0.13], [0.68, 0.15], [0.82, 0.2], [0.95, 0.17]]
+        ? [[0.08, 0.16], [0.92, 0.17]]
+        : [[0.05, 0.18], [0.16, 0.14], [0.84, 0.15], [0.96, 0.18]]
       ).map(([x, s], i) => makeTree(11 + i * 7, x, s))),
       layer(0.775, 5, 12, 0.1, ["#d5dbf0", "#b4c2e2"], (narrow
-        ? [[0.07, 0.27], [0.4, 0.21], [0.78, 0.25]]
-        : [[0.15, 0.31], [0.34, 0.23], [0.56, 0.2], [0.75, 0.29]]
+        ? [[0.0, 0.26], [1.0, 0.24]]
+        : [[0.1, 0.3], [0.22, 0.22], [0.8, 0.24], [0.92, 0.28]]
       ).map(([x, s], i) => makeTree(101 + i * 13, x, s))),
       layer(0.86, 4, 24, 0, ["#eef1fc", "#b9c8e6"], (narrow
-        ? [[-0.03, 0.34], [1.02, 0.36]]
-        : [[0.035, 0.45], [0.965, 0.43]]
+        ? [[-0.05, 0.34], [1.05, 0.36]]
+        : [[0.02, 0.44], [0.98, 0.42]]
       ).map(([x, s], i) => makeTree(211 + i * 17, x, s))),
     ];
 
