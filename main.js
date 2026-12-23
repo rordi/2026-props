@@ -1270,7 +1270,7 @@
   let lastHint = null;
 
   function postponeHint() {
-    nextHint = time + Math.random() * 4;
+    nextHint = time + 3 + Math.random() * 5;
   }
 
   function maybeHint() {
