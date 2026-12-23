@@ -236,7 +236,7 @@
   function drawChristmasTree(offsetX) {
     const narrow = width < 640;
     const h = height * (narrow ? 0.21 : 0.35);
-    const baseX = width * (narrow ? 0.2 : 0.315) + offsetX;
+    const baseX = width * (narrow ? 0.28 : 0.315) + offsetX;
     const baseY = height * (narrow ? 0.825 : 0.905);
     const sway = Math.sin(time * 0.8) * 0.006;
     const at = (x, y) => [baseX + (x + sway * y * y) * h, baseY + y * h];
@@ -295,6 +295,161 @@
       ctx.lineTo(starX + Math.cos(angle) * r, starY + Math.sin(angle) * r);
     }
     ctx.fill();
+  }
+
+  /* ---------- Snowman ---------- */
+
+  function drawSnowman(offsetX) {
+    const narrow = width < 640;
+    const h = height * (narrow ? 0.125 : 0.185);
+    const baseX = width * (narrow ? 0.115 : 0.195) + offsetX;
+    const baseY = height * (narrow ? 0.835 : 0.915);
+    const still = reducedMotion.matches;
+    const wave = still ? 0 : Math.sin(time * 2.1) * 0.18;
+    const flutter = still ? 0 : Math.sin(time * 2.8) * 0.015;
+
+    // Ground shadow.
+    ctx.fillStyle = "rgba(49, 64, 107, 0.25)";
+    ctx.beginPath();
+    ctx.ellipse(baseX, baseY, h * 0.27, h * 0.036, 0, 0, TAU);
+    ctx.fill();
+
+    // Helper to draw a snow sphere lit warmly from the left and shaded cool on the right.
+    const snowball = (cx, cy, r) => {
+      const grad = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.25, r * 0.1, cx, cy, r * 1.15);
+      grad.addColorStop(0, "#fffdf8");
+      grad.addColorStop(0.65, "#e6ecf9");
+      grad.addColorStop(1, "#b4c3e2");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, TAU);
+      ctx.fill();
+    };
+
+    const r1 = h * 0.24;
+    const r2 = h * 0.18;
+    const r3 = h * 0.13;
+    const y1 = baseY - r1 * 0.9;
+    const y2 = y1 - r1 * 0.82 - r2 * 0.72;
+    const y3 = y2 - r2 * 0.84 - r3 * 0.68;
+
+    // Twig arms (behind torso edge).
+    ctx.strokeStyle = "#5b3d2e";
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(1.5, h * 0.022);
+    // Left arm angled slightly down.
+    ctx.beginPath();
+    ctx.moveTo(baseX - r2 * 0.85, y2 - r2 * 0.1);
+    ctx.lineTo(baseX - r2 * 2.05, y2 - r2 * 0.55);
+    ctx.moveTo(baseX - r2 * 1.65, y2 - r2 * 0.4);
+    ctx.lineTo(baseX - r2 * 1.9, y2 - r2 * 0.85);
+    ctx.moveTo(baseX - r2 * 1.75, y2 - r2 * 0.44);
+    ctx.lineTo(baseX - r2 * 2.2, y2 - r2 * 0.32);
+    ctx.stroke();
+
+    // Right arm waving gently toward the Christmas tree.
+    ctx.save();
+    ctx.translate(baseX + r2 * 0.85, y2 - r2 * 0.1);
+    ctx.rotate(-0.35 + wave);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(r2 * 1.25, -r2 * 0.45);
+    ctx.moveTo(r2 * 0.85, -r2 * 0.3);
+    ctx.lineTo(r2 * 1.15, -r2 * 0.78);
+    ctx.moveTo(r2 * 0.95, -r2 * 0.34);
+    ctx.lineTo(r2 * 1.38, -r2 * 0.18);
+    ctx.stroke();
+    ctx.restore();
+
+    // Three stacked snowballs.
+    snowball(baseX, y1, r1);
+    snowball(baseX, y2, r2);
+    snowball(baseX, y3, r3);
+
+    // Coal buttons.
+    ctx.fillStyle = "#22283d";
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.arc(baseX + h * 0.015, y2 + i * r2 * 0.42, h * 0.018, 0, TAU);
+      ctx.fill();
+    }
+
+    // Scarf around the neck with a fluttering tail.
+    const neckY = y2 - r2 * 0.82;
+    ctx.fillStyle = "#c62f36";
+    ctx.beginPath();
+    ctx.moveTo(baseX + r3 * 0.3, neckY + h * 0.01);
+    ctx.quadraticCurveTo(
+      baseX + r3 * 0.7 + flutter * h,
+      neckY + h * 0.1,
+      baseX + r3 * 0.95 + flutter * h * 1.6,
+      neckY + h * 0.18
+    );
+    ctx.lineTo(baseX + r3 * 0.42 + flutter * h * 1.6, neckY + h * 0.2);
+    ctx.quadraticCurveTo(
+      baseX + r3 * 0.28 + flutter * h,
+      neckY + h * 0.1,
+      baseX + r3 * 0.02,
+      neckY + h * 0.02
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#f4d58a";
+    ctx.lineWidth = Math.max(1, h * 0.014);
+    ctx.beginPath();
+    ctx.moveTo(baseX + r3 * 0.46 + flutter * h * 1.4, neckY + h * 0.15);
+    ctx.lineTo(baseX + r3 * 0.88 + flutter * h * 1.4, neckY + h * 0.13);
+    ctx.stroke();
+
+    ctx.fillStyle = "#c62f36";
+    ctx.beginPath();
+    ctx.roundRect(baseX - r3 * 0.95, neckY - h * 0.028, r3 * 1.9, h * 0.062, h * 0.025);
+    ctx.fill();
+
+    // Coal eyes and smile.
+    ctx.fillStyle = "#22283d";
+    ctx.beginPath();
+    ctx.arc(baseX - r3 * 0.28, y3 - r3 * 0.2, h * 0.015, 0, TAU);
+    ctx.arc(baseX + r3 * 0.38, y3 - r3 * 0.2, h * 0.015, 0, TAU);
+    ctx.fill();
+    for (let i = -2; i <= 2; i++) {
+      const a = 0.25 + (i + 2) * 0.13;
+      ctx.beginPath();
+      ctx.arc(
+        baseX + r3 * 0.08 + Math.cos(a * Math.PI) * r3 * 0.42,
+        y3 + r3 * 0.08 + Math.sin(a * Math.PI) * r3 * 0.34,
+        h * 0.009,
+        0,
+        TAU
+      );
+      ctx.fill();
+    }
+
+    // Carrot nose pointing right toward the tree.
+    ctx.fillStyle = "#e87a2e";
+    ctx.beginPath();
+    ctx.moveTo(baseX + r3 * 0.06, y3 - r3 * 0.05);
+    ctx.lineTo(baseX + r3 * 1.15, y3 + r3 * 0.04);
+    ctx.lineTo(baseX + r3 * 0.06, y3 + r3 * 0.14);
+    ctx.closePath();
+    ctx.fill();
+
+    // Slightly tilted top hat with red band and snow dusting.
+    ctx.save();
+    ctx.translate(baseX - r3 * 0.08, y3 - r3 * 0.88);
+    ctx.rotate(-0.12);
+    ctx.fillStyle = "#22283d";
+    ctx.beginPath();
+    ctx.roundRect(-r3 * 1.15, -h * 0.018, r3 * 2.3, h * 0.042, h * 0.016);
+    ctx.fill();
+    ctx.fillRect(-r3 * 0.72, -h * 0.17, r3 * 1.44, h * 0.155);
+    ctx.fillStyle = "#c62f36";
+    ctx.fillRect(-r3 * 0.72, -h * 0.052, r3 * 1.44, h * 0.034);
+    ctx.fillStyle = "#eef2fb";
+    ctx.beginPath();
+    ctx.roundRect(-r3 * 0.74, -h * 0.18, r3 * 1.48, h * 0.028, h * 0.014);
+    ctx.fill();
+    ctx.restore();
   }
 
   /* ---------- Landscape ---------- */
@@ -824,6 +979,7 @@
       }
     }
 
+    drawSnowman(-pan * 24);
     drawChristmasTree(-pan * 24);
 
     ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
