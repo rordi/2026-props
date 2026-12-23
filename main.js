@@ -244,7 +244,21 @@
     g.lineTo(0, height);
     g.fill();
 
-    drawWenkenhof(g);
+    // The estate gets its own transparent layer, so that tinting it cannot
+    // touch the sky or the hill behind it.
+    const estate = document.createElement("canvas");
+    estate.width = backdrop.width;
+    estate.height = backdrop.height;
+    const e = estate.getContext("2d");
+    e.scale(scale, scale);
+    drawWenkenhof(e);
+
+    // Dusk wash so the cream walls sit in the blue hour.
+    e.globalCompositeOperation = "source-atop";
+    e.fillStyle = "rgba(90, 100, 150, 0.16)";
+    e.fillRect(0, 0, width, height);
+
+    g.drawImage(estate, 0, 0, width, height);
   }
 
   /* ---------- Alter Wenkenhof ---------- */
@@ -336,15 +350,6 @@
       g.ellipse(x + w / 2, y - h - u(24), w * 0.18, u(4), 0, 0, TAU);
       g.fill();
     };
-
-    // Soft snow bank behind the courtyard.
-    g.fillStyle = "#c5cbe0";
-    g.beginPath();
-    g.moveTo(cx - u(340), ground + u(8));
-    g.quadraticCurveTo(cx, ground - u(18), cx + u(360), ground + u(10));
-    g.lineTo(cx + u(360), ground + u(40));
-    g.lineTo(cx - u(340), ground + u(40));
-    g.fill();
 
     // Rear courtyard wing, seen through the gate.
     {
@@ -585,10 +590,6 @@
       g.quadraticCurveTo(cx + u(150), ground - u(4), cx + u(74), ground - u(2));
       g.fill();
     }
-
-    // Dusk wash so the cream walls sit in the blue hour.
-    g.fillStyle = "rgba(90, 100, 150, 0.16)";
-    g.fillRect(cx - u(280), ground - u(170), u(560), u(200));
   }
 
   function snowY(layer, x) {
