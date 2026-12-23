@@ -8,6 +8,7 @@
   const treeButton = document.querySelector(".fir");
   const snowmanButton = document.querySelector(".snowman");
   const houseButton = document.querySelector(".house");
+  const musicButton = document.querySelector(".music");
   const bubble = document.querySelector(".bubble");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -1050,13 +1051,18 @@
   let audio = null;
   let bleatEnd = 0;
 
+  // Browsers only allow sound after a click, so this is first called from one.
+  function openAudio() {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return null;
+    audio = audio || new Context();
+    if (audio.state !== "running") audio.resume().catch(() => {});
+    return audio;
+  }
+
   // A goat's "Mäh", synthesised so that no sound file is needed.
   function bleat() {
-    const Context = window.AudioContext || window.webkitAudioContext;
-    if (!Context) return;
-    // Browsers only allow sound after a click, so the context is created here.
-    audio = audio || new Context();
-    if (audio.state === "suspended") audio.resume().catch(() => {});
+    if (!openAudio()) return;
 
     const start = audio.currentTime + 0.02;
     if (start < bleatEnd) return;
@@ -1148,6 +1154,110 @@
         color: colors[i % colors.length],
       });
     }
+  }
+
+  /* ---------- Music ---------- */
+
+  // An original slow waltz for music box. Notes are MIDI numbers.
+  const BEAT = 0.64;
+  const LOOKAHEAD = 1.5;
+  const MUSIC_VOLUME = 0.5;
+  const F = [41, 57, 60];
+  const AM = [45, 60, 64];
+  const BB = [46, 58, 62];
+  const C = [48, 58, 64];
+  const DM = [50, 57, 65];
+  // Each bar: its chord, then the melody as [note, beats].
+  const WALTZ = [
+    [F, [81, 2], [79, 1]],
+    [DM, [77, 2], [81, 1]],
+    [BB, [74, 2], [77, 1]],
+    [C, [79, 3]],
+    [F, [84, 2], [81, 1]],
+    [AM, [79, 2], [76, 1]],
+    [BB, [77, 1], [74, 1], [77, 1]],
+    [C, [76, 3]],
+    [DM, [77, 1], [81, 1], [86, 1]],
+    [BB, [86, 2], [82, 1]],
+    [F, [84, 2], [81, 1]],
+    [C, [79, 3]],
+    [BB, [74, 1], [77, 1], [82, 1]],
+    [C, [79, 2], [76, 1]],
+    [F, [77, 3]],
+    [F],
+  ];
+
+  let musicOn = false;
+  let musicVolume = null;
+  let musicTimer = 0;
+  let nextBar = 0;
+  let nextBarTime = 0;
+
+  // A soft bell: a pure tone with two quickly fading overtones.
+  function playNote(note, start, loudness, ring) {
+    const pitch = 440 * 2 ** ((note - 69) / 12);
+    for (const [multiple, level, fade] of [[1, 1, 1], [2, 0.22, 0.5], [4, 0.07, 0.2]]) {
+      const tone = audio.createOscillator();
+      const gain = audio.createGain();
+      const end = start + ring * fade;
+      tone.frequency.value = pitch * multiple;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(loudness * level, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+      tone.connect(gain).connect(musicVolume);
+      tone.start(start);
+      tone.stop(end);
+    }
+  }
+
+  function scheduleMusic() {
+    while (nextBarTime < audio.currentTime + LOOKAHEAD) {
+      const [chord, ...melody] = WALTZ[nextBar];
+      chord.forEach((note, beat) => {
+        playNote(note, nextBarTime + beat * BEAT, beat ? 0.07 : 0.13, 2.2);
+      });
+      let beat = 0;
+      for (const [note, beats] of melody) {
+        playNote(note, nextBarTime + beat * BEAT, 0.2, 1.4 + beats * 0.5);
+        beat += beats;
+      }
+      nextBar = (nextBar + 1) % WALTZ.length;
+      nextBarTime += 3 * BEAT;
+    }
+  }
+
+  function setMusic(on) {
+    if (on === musicOn || !openAudio()) return;
+    if (!musicVolume) {
+      musicVolume = audio.createGain();
+      musicVolume.gain.value = 0;
+      musicVolume.connect(audio.destination);
+      // A quiet echo gives the music box some winter air.
+      const echo = audio.createDelay(1);
+      echo.delayTime.value = BEAT / 2;
+      const repeat = audio.createGain();
+      repeat.gain.value = 0.28;
+      musicVolume.connect(echo).connect(repeat).connect(echo);
+      repeat.connect(audio.destination);
+    }
+    musicOn = on;
+    musicButton.setAttribute("aria-pressed", String(on));
+    clearInterval(musicTimer);
+    musicVolume.gain.cancelScheduledValues(audio.currentTime);
+    musicVolume.gain.setTargetAtTime(on ? MUSIC_VOLUME : 0, audio.currentTime, on ? 0.6 : 0.15);
+    if (on) {
+      nextBarTime = Math.max(nextBarTime, audio.currentTime + 0.1);
+      scheduleMusic();
+      musicTimer = setInterval(scheduleMusic, 300);
+    }
+  }
+
+  // The first click or tap anywhere starts the music, except on the music
+  // button, which does its own switching.
+  function startMusic(event) {
+    document.removeEventListener("pointerup", startMusic);
+    document.removeEventListener("click", startMusic);
+    if (!musicButton.contains(event.target)) setMusic(true);
   }
 
   /* ---------- Hints ---------- */
@@ -1274,6 +1384,14 @@
     pointer = (event.clientX / width) * 2 - 1;
   });
   document.addEventListener("visibilitychange", start);
+  document.addEventListener("visibilitychange", () => {
+    if (!audio) return;
+    (document.hidden ? audio.suspend() : audio.resume()).catch(() => {});
+  });
+  document.addEventListener("pointerup", startMusic);
+  document.addEventListener("click", startMusic);
+  musicButton.addEventListener("click", () => setMusic(!musicOn));
+  musicButton.hidden = false;
   reducedMotion.addEventListener("change", start);
 
   resize();
