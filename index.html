@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Season's Greetings 2027 from Dietrich Rordorf</title>
+  <meta name="description" content="Merry Christmas and a Happy New Year 2027 from Dietrich Rordorf.">
+  <meta name="theme-color" content="#0d1735">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Merry Christmas and Happy New Year 2027">
+  <meta property="og:description" content="Season's greetings from Dietrich Rordorf.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <main>
+    <header class="greeting">
+      <h1>
+        <span class="line">Merry Christmas</span>
+        <span class="line small">and a Happy New Year <span class="year">2027</span></span>
+      </h1>
+      <p class="signature"><span>With warm wishes,</span> Dietrich Rordorf</p>
+    </header>
+
+    <section class="stage" aria-label="Year of the Goat">
+      <p class="lunar">
+        <span class="seal" lang="zh" aria-hidden="true">羊</span>
+        <span>And from <time datetime="2027-02-06">6 February 2027</time>: welcome to the Year of the&nbsp;Goat</span>
+      </p>
+
+      <div class="goat-wrap">
+        <span class="bubble" role="status"></span>
+        <button type="button" class="goat" aria-label="Say hello to the goat">
+          <svg viewBox="0 0 240 210" aria-hidden="true" focusable="false">
+            <ellipse class="shadow" cx="132" cy="198" rx="78" ry="8" fill="#31406b" opacity=".3"/>
+            <g id="goat-all">
+              <!-- far legs -->
+              <g id="leg-b"><path d="M104 135 L100 190 L112 190 L118 138 Z" fill="#8d5a34"/><path d="M99 188 h14 l1 9 h-17 Z" fill="#2b1c16"/></g>
+              <g id="leg-d"><path d="M170 135 L174 190 L186 190 L186 134 Z" fill="#8d5a34"/><path d="M173 188 h14 l2 9 h-17 Z" fill="#2b1c16"/></g>
+
+              <g id="tail"><path d="M190 108 q20 -6 20 -30 q-18 3 -28 20 Z" fill="#b9793f"/></g>
+              <path d="M78 112 C78 86 112 88 140 92 C176 88 200 104 196 128 C192 156 150 160 122 153 C92 154 74 140 78 112 Z" fill="#b9793f"/>
+              <path d="M92 140 C112 160 166 162 188 140 C170 150 118 152 92 140 Z" fill="#f1dfc0"/>
+
+              <!-- near legs -->
+              <g id="leg-a"><path d="M86 130 L84 190 L97 190 L106 140 Z" fill="#b9793f"/><path d="M83 188 h15 l1 9 h-18 Z" fill="#3a261d"/></g>
+              <g id="leg-c"><path d="M154 136 L162 190 L175 190 L178 130 Z" fill="#b9793f"/><path d="M161 188 h15 l2 9 h-18 Z" fill="#3a261d"/></g>
+
+              <g id="head">
+                <path d="M76 124 C70 100 58 88 56 66 L90 62 C92 86 108 94 114 102 Z" fill="#b9793f"/>
+                <!-- horns -->
+                <path d="M68 44 C70 18 92 4 118 12 C98 14 84 26 82 48 Z" fill="#5b4a43"/>
+                <path d="M56 44 C52 22 66 6 88 6 C72 14 66 26 68 46 Z" fill="#76635a"/>
+                <g id="ear"><path d="M80 52 C96 44 114 50 118 62 C102 66 88 64 80 60 Z" fill="#96602f"/><path d="M87 55 C98 51 107 54 111 60 C100 61 92 60 87 58 Z" fill="#e8b9a0"/></g>
+                <path d="M84 46 C92 58 88 80 70 82 C52 90 28 96 20 84 C12 72 30 62 42 52 C54 38 74 36 84 46 Z" fill="#c4854a"/>
+                <path d="M20 84 C12 72 26 64 40 60 C48 70 48 82 40 90 C32 92 24 90 20 84 Z" fill="#f1dfc0"/>
+                <path d="M36 89 C36 104 42 114 48 122 C52 108 58 98 56 86 Z" fill="#f1dfc0"/>
+                <circle cx="25" cy="75" r="2.4" fill="#3a261d"/>
+                <path d="M22 84 q9 6 18 0" fill="none" stroke="#3a261d" stroke-width="1.8" stroke-linecap="round"/>
+                <g id="eye"><ellipse cx="60" cy="60" rx="6.5" ry="7" fill="#fdf6e6"/><ellipse cx="59" cy="60" rx="4.6" ry="3.2" fill="#2b1c16"/><circle cx="57.6" cy="58.4" r="1.2" fill="#fff"/></g>
+              </g>
+
+              <!-- scarf and bell -->
+              <path d="M60 94 C76 108 96 104 108 94 L114 106 C98 120 74 122 63 108 Z" fill="#c62f36"/>
+              <path d="M94 110 L112 146 L98 150 L84 116 Z" fill="#a9242c"/>
+              <path d="M98 142 l13 -5 M101 148 l12 -4" stroke="#f4d58a" stroke-width="2"/>
+              <g id="bell"><path d="M70 112 v6" stroke="#7a5a1c" stroke-width="2"/><path d="M61 134 q0 -18 9 -18 q9 0 9 18 Z" fill="#f0bd45"/><circle cx="70" cy="136" r="3" fill="#8a641c"/></g>
+            </g>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <footer>Inspired by Christo and Jeanne-Claude’s <cite>Wrapped Trees</cite>, Riehen, 1998</footer>
+  </main>
+</body>
+</html>

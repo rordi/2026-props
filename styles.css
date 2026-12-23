@@ -1,0 +1,198 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --cream: #fff6e4;
+  --gold: #f6d48b;
+  --red: #b4232c;
+  --ink: #17213f;
+}
+
+html {
+  /* Winter dusk as a fallback when JavaScript is unavailable. */
+  background: linear-gradient(#0d1735 0%, #31447a 45%, #e6a98c 68%, #cfd9ec 69%, #b9c8e2 100%) fixed;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  color: var(--cream);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+#scene {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+
+main {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.greeting {
+  text-align: center;
+  padding: clamp(1.5rem, 6vh, 4.5rem) 1.25rem 0;
+  text-shadow: 0 2px 18px rgba(6, 11, 32, .75);
+}
+
+h1 {
+  margin: 0;
+  font-weight: 400;
+  line-height: 1.12;
+}
+
+.line {
+  display: block;
+  font-size: clamp(2.4rem, min(8.4vw, 11vh), 6.5rem);
+}
+
+.line.small {
+  margin-top: .35em;
+  font-size: clamp(1.25rem, min(3.8vw, 5vh), 2.7rem);
+  font-style: italic;
+}
+
+.year {
+  color: var(--gold);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.signature {
+  margin: clamp(.8rem, 2.5vh, 1.6rem) 0 0;
+  font-size: clamp(1.15rem, 2.4vw, 1.6rem);
+  letter-spacing: .04em;
+}
+
+.signature span {
+  display: block;
+  font-size: .72em;
+  font-style: italic;
+  opacity: .85;
+}
+
+.stage {
+  margin-top: auto;
+  padding: 2rem clamp(1rem, 5vw, 4rem) 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: clamp(.5rem, 2vw, 1.5rem);
+}
+
+.lunar {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  max-width: 26rem;
+  margin: 0 0 1.25rem;
+  padding: .8rem 1rem;
+  border: 1px solid rgba(246, 212, 139, .45);
+  border-radius: 14px;
+  background: rgba(16, 25, 58, .84);
+  font-size: clamp(.95rem, 1.8vw, 1.15rem);
+  line-height: 1.4;
+}
+
+.seal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 8px;
+  background: var(--red);
+  box-shadow: inset 0 0 0 2px var(--red), inset 0 0 0 3px var(--gold);
+  color: var(--gold);
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.goat-wrap {
+  position: relative;
+  flex: none;
+  width: clamp(150px, min(26vw, 32vh), 290px);
+}
+
+.goat {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.goat:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+.goat svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.bubble {
+  position: absolute;
+  left: -.5rem;
+  bottom: 92%;
+  padding: .3rem .8rem;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font-style: italic;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .25s;
+  pointer-events: none;
+}
+
+.bubble.show {
+  opacity: 1;
+}
+
+footer {
+  padding: .6rem 1rem .9rem;
+  color: var(--ink);
+  font-size: .85rem;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .stage {
+    flex-direction: column;
+    align-items: center;
+    padding-top: 1rem;
+  }
+
+  .goat-wrap {
+    order: -1;
+    align-self: flex-end;
+    width: clamp(140px, 44vw, 200px);
+  }
+
+  .lunar {
+    margin-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    transition: none;
+  }
+}
