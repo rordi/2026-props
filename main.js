@@ -208,6 +208,95 @@
     }
   }
 
+  /* ---------- Christmas tree ---------- */
+
+  // Tiers from bottom to top: [base y, tip y, half width], in tree heights.
+  const FIR_TIERS = [
+    [-0.1, -0.5, 0.27],
+    [-0.31, -0.68, 0.215],
+    [-0.51, -0.83, 0.16],
+    [-0.69, -0.95, 0.1],
+  ];
+  const LIGHT_COLORS = ["255, 209, 102", "255, 90, 79", "120, 200, 255", "126, 226, 150"];
+
+  // Lights hang in a shallow garland along the lower part of each tier.
+  const lights = FIR_TIERS.flatMap(([base, , half], tier) => {
+    const count = 7 - tier;
+    return Array.from({ length: count }, (_, i) => {
+      const across = (i / (count - 1)) * 2 - 1;
+      return {
+        x: across * half * 0.76,
+        y: base - 0.055 + (1 - across * across) * 0.035,
+        color: LIGHT_COLORS[(i + tier) % LIGHT_COLORS.length],
+        phase: ((i * 5 + tier * 3) % 8) / 8 * TAU,
+      };
+    });
+  });
+
+  function drawChristmasTree(offsetX) {
+    const narrow = width < 640;
+    const h = height * (narrow ? 0.21 : 0.35);
+    const baseX = width * (narrow ? 0.2 : 0.315) + offsetX;
+    const baseY = height * (narrow ? 0.825 : 0.905);
+    const sway = Math.sin(time * 0.8) * 0.006;
+    const at = (x, y) => [baseX + (x + sway * y * y) * h, baseY + y * h];
+
+    ctx.fillStyle = "rgba(49, 64, 107, 0.25)";
+    ctx.beginPath();
+    ctx.ellipse(baseX, baseY, h * 0.25, h * 0.025, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = "#5b3d2e";
+    ctx.fillRect(baseX - h * 0.03, baseY - h * 0.14, h * 0.06, h * 0.14);
+
+    FIR_TIERS.forEach(([base, tip, half], i) => {
+      const top = at(0, tip);
+      ctx.fillStyle = i % 2 ? "#2a6149" : "#235540";
+      ctx.beginPath();
+      ctx.moveTo(...top);
+      ctx.quadraticCurveTo(...at(half * 0.4, (base + tip) / 2), ...at(half, base));
+      ctx.quadraticCurveTo(...at(0, base + 0.06), ...at(-half, base));
+      ctx.quadraticCurveTo(...at(-half * 0.4, (base + tip) / 2), ...top);
+      ctx.fill();
+      // Snow resting on both ends of the boughs.
+      ctx.strokeStyle = "rgba(238, 242, 251, 0.9)";
+      ctx.lineWidth = h * 0.014;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (const side of [-1, 1]) {
+        ctx.moveTo(...at(side * half * 0.97, base - 0.006));
+        ctx.quadraticCurveTo(...at(side * half * 0.72, base - 0.05), ...at(side * half * 0.5, base - 0.13));
+      }
+      ctx.stroke();
+    });
+
+    // Each bulb blinks slowly on its own beat; all stay lit without motion.
+    for (const light of lights) {
+      const pulse = 0.5 + Math.sin(time * 3.2 + light.phase) * 0.5;
+      const on = reducedMotion.matches ? 1 : 0.15 + 0.85 * pulse * pulse;
+      const [x, y] = at(light.x, light.y);
+      const radius = h * 0.045;
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      glow.addColorStop(0, `rgba(${light.color}, ${0.75 * on})`);
+      glow.addColorStop(1, `rgba(${light.color}, 0)`);
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+      ctx.fillStyle = `rgba(${light.color}, ${0.4 + 0.6 * on})`;
+      ctx.beginPath();
+      ctx.arc(x, y, h * 0.012, 0, TAU);
+      ctx.fill();
+    }
+
+    const [starX, starY] = at(0, -0.97);
+    ctx.fillStyle = "#ffd977";
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = h * (i % 2 ? 0.018 : 0.043);
+      const angle = (i / 10) * TAU - Math.PI / 2;
+      ctx.lineTo(starX + Math.cos(angle) * r, starY + Math.sin(angle) * r);
+    }
+    ctx.fill();
+  }
+
   /* ---------- Landscape ---------- */
 
   function paintBackdrop(scale) {
@@ -734,6 +823,8 @@
         drawTree(tree, snowY(layer, x) + height * 0.008, offset, layer.haze);
       }
     }
+
+    drawChristmasTree(-pan * 24);
 
     ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
     ctx.beginPath();
