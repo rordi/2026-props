@@ -7,6 +7,7 @@
   const goatButton = document.querySelector(".goat");
   const treeButton = document.querySelector(".fir");
   const snowmanButton = document.querySelector(".snowman");
+  const houseButton = document.querySelector(".house");
   const bubble = document.querySelector(".bubble");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -262,6 +263,17 @@
   function placeTargets() {
     placeTarget(treeButton, treeBox(), 0.28, 1.02);
     placeTarget(snowmanButton, snowmanBox(), 0.3, 1.1);
+
+    // Switching a light is not motion, so the house always stays clickable.
+    const { scale, cx, ground } = wenkenhofBox();
+    const [left, right] = width < 640 ? [-218, 200] : [-258, 280];
+    houseButton.hidden = false;
+    Object.assign(houseButton.style, {
+      left: `${cx + left * scale}px`,
+      top: `${ground - 170 * scale}px`,
+      width: `${(right - left) * scale}px`,
+      height: `${170 * scale}px`,
+    });
   }
 
   function flashLights() {
@@ -592,11 +604,32 @@
 
   /* ---------- Alter Wenkenhof ---------- */
 
+  // Lit state of every window, in drawing order.
+  const windowLights = [];
+
+  function wenkenhofBox() {
+    return {
+      scale: Math.min(width / 1100, height / 900, 1.05),
+      cx: width * (width < 640 ? 0.5 : 0.52),
+      ground: height * 0.72,
+    };
+  }
+
+  function switchWindows() {
+    // The right-hand house is drawn last and never covered, so flipping one
+    // of its windows guarantees a visible change on every click.
+    const certain = windowLights.length - 1 - Math.floor(Math.random() * 4);
+    windowLights.forEach((lit, i) => {
+      if (i === certain || Math.random() < 0.3) windowLights[i] = !lit;
+    });
+    paintBackdrop(canvas.width / width);
+    if (reducedMotion.matches) render(0);
+  }
+
   function drawWenkenhof(g) {
     const narrow = width < 640;
-    const scale = Math.min(width / 1100, height / 900, 1.05);
-    const cx = width * (narrow ? 0.5 : 0.52);
-    const ground = height * 0.72;
+    const { scale, cx, ground } = wenkenhofBox();
+    let windowIndex = 0;
     const u = (n) => n * scale;
 
     // Dusk-tinted palette from the entrance photo.
@@ -649,7 +682,9 @@
         g.fillRect(x - sw, ly, sw - 1, 1);
         g.fillRect(x + w + 2, ly, sw - 1, 1);
       }
-      g.fillStyle = lit ? light : "#3a4568";
+      const index = windowIndex++;
+      windowLights[index] ??= lit;
+      g.fillStyle = windowLights[index] ? light : "#3a4568";
       g.fillRect(x, y, w, h);
       g.strokeStyle = "#f5f0ea";
       g.lineWidth = Math.max(1, u(1.4));
@@ -919,6 +954,9 @@
       g.quadraticCurveTo(cx + u(150), ground - u(4), cx + u(74), ground - u(2));
       g.fill();
     }
+
+    // A narrower layout draws fewer windows, so forget any surplus.
+    windowLights.length = windowIndex;
   }
 
   function snowY(layer, x) {
@@ -1078,9 +1116,11 @@
     }
   }
 
-  function celebrate() {
-    bleat();
+  function celebrate(clicked) {
+    if (clicked) bleat();
     walk = 1;
+    // Only announce the bubble to screen readers when the visitor asked for it.
+    bubble.setAttribute("aria-live", clicked ? "polite" : "off");
     bubble.textContent = "Mäh! Happy New Year!";
     bubble.classList.add("show");
     clearTimeout(bubbleTimer);
@@ -1108,6 +1148,27 @@
         color: colors[i % colors.length],
       });
     }
+  }
+
+  /* ---------- Hints ---------- */
+
+  // Now and then something happens by itself, to show what can be clicked.
+  // This runs on scene time, so it pauses in hidden tabs and never starts
+  // for visitors who have asked for reduced motion.
+  const hints = [flashLights, stretchSnowman, switchWindows, () => celebrate(false)];
+  let nextHint = 7;
+  let lastHint = null;
+
+  function postponeHint() {
+    nextHint = time + 5 + Math.random() * 4;
+  }
+
+  function maybeHint() {
+    if (time < nextHint) return;
+    const choices = hints.filter((hint) => hint !== lastHint);
+    lastHint = choices[Math.floor(Math.random() * choices.length)];
+    lastHint();
+    postponeHint();
   }
 
   /* ---------- Render loop ---------- */
@@ -1169,6 +1230,7 @@
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
     time += dt;
+    maybeHint();
     render(dt);
     frame = requestAnimationFrame(tick);
   }
@@ -1200,9 +1262,13 @@
     if (reducedMotion.matches) render(0);
   }
 
-  goatButton.addEventListener("click", celebrate);
+  goatButton.addEventListener("click", () => celebrate(true));
   treeButton.addEventListener("click", flashLights);
   snowmanButton.addEventListener("click", stretchSnowman);
+  houseButton.addEventListener("click", switchWindows);
+  for (const button of [goatButton, treeButton, snowmanButton, houseButton]) {
+    button.addEventListener("click", postponeHint);
+  }
   window.addEventListener("resize", resize);
   window.addEventListener("pointermove", (event) => {
     pointer = (event.clientX / width) * 2 - 1;
